@@ -1,0 +1,6 @@
+{
+  "name": "Cursed Chess",
+  "description": "Online multiplayer chess on a classic tournament board where 20 hidden rules out of 500 mutate each match until you trigger or break them.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

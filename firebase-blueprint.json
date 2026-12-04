@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII player profile and career rule discovery stats.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "gamesPlayed": {
+          "type": "integer"
+        },
+        "gamesWon": {
+          "type": "integer"
+        },
+        "rulesDiscoveredCount": {
+          "type": "integer"
+        },
+        "discoveredRuleIds": {
+          "type": "array",
+          "description": "Rule IDs unlocked by this user across matches."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "photoURL",
+        "gamesPlayed",
+        "gamesWon",
+        "rulesDiscoveredCount",
+        "discoveredRuleIds",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChessMatch": {
+      "title": "ChessMatch",
+      "description": "Online multiplayer Cursed Chess match room with 5 seeded hidden rules.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hostUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "whiteUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "blackUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "whiteName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "blackName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "active", "finished"]
+        },
+        "winner": {
+          "type": "string",
+          "enum": ["w", "b", "draw", "none"]
+        },
+        "winReason": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "turn": {
+          "type": "string",
+          "enum": ["w", "b"]
+        },
+        "moveNumber": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "board": {
+          "type": "array",
+          "description": "64-square board state encoded as compact strings."
+        },
+        "castlingRights": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "enPassantTarget": {
+          "type": "integer"
+        },
+        "ruleIds": {
+          "type": "array",
+          "description": "20 rule IDs selected from the 500-rule catalog for this match."
+        },
+        "discoveredRules": {
+          "type": "array",
+          "description": "List of rule IDs triggered and revealed in this match."
+        },
+        "ruleState": {
+          "type": "object",
+          "description": "Native map tracking dynamic rule counters and square curses."
+        },
+        "lastEvent": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lastFrom": {
+          "type": "integer"
+        },
+        "lastTo": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "matchId",
+        "hostUid",
+        "whiteUid",
+        "blackUid",
+        "whiteName",
+        "blackName",
+        "status",
+        "winner",
+        "winReason",
+        "turn",
+        "moveNumber",
+        "seed",
+        "isPublic",
+        "board",
+        "castlingRights",
+        "enPassantTarget",
+        "ruleIds",
+        "discoveredRules",
+        "ruleState",
+        "lastEvent",
+        "lastFrom",
+        "lastTo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchMove": {
+      "title": "MatchMove",
+      "description": "Individual move record inside a match subcollection.",
+      "type": "object",
+      "properties": {
+        "moveId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "matchId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "moveNumber": {
+          "type": "integer"
+        },
+        "playerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "color": {
+          "type": "string",
+          "enum": ["w", "b"]
+        },
+        "notation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "from": {
+          "type": "integer"
+        },
+        "to": {
+          "type": "integer"
+        },
+        "triggeredRuleIds": {
+          "type": "array"
+        },
+        "eventSummary": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "moveId",
+        "matchId",
+        "moveNumber",
+        "playerUid",
+        "color",
+        "notation",
+        "from",
+        "to",
+        "triggeredRuleIds",
+        "eventSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private-read user stats profile keyed by Firebase Auth UID (zero PII stored)."
+    },
+    "/matches/{matchId}": {
+      "schema": {
+        "$ref": "#/entities/ChessMatch"
+      },
+      "description": "Active, waiting, or finished online multiplayer Cursed Chess matches."
+    },
+    "/matches/{matchId}/moves/{moveId}": {
+      "schema": {
+        "$ref": "#/entities/MatchMove"
+      },
+      "description": "Chronological move log and triggered rule history for a match."
+    }
+  }
+}

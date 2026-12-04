@@ -1,0 +1,247 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'photoURL', 'gamesPlayed',
+        'gamesWon', 'rulesDiscoveredCount', 'discoveredRuleIds', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'photoURL', 'gamesPlayed',
+        'gamesWon', 'rulesDiscoveredCount', 'discoveredRuleIds', 'createdAt', 'updatedAt'
+      ])
+      && data.uid is string && data.uid == userId && data.uid.size() >= 1 && data.uid.size() <= 128
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+      && data.photoURL is string && data.photoURL.size() <= 500
+      && data.gamesPlayed is int && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+      && data.gamesWon is int && data.gamesWon >= 0 && data.gamesWon <= 1000000
+      && data.rulesDiscoveredCount is int && data.rulesDiscoveredCount >= 0 && data.rulesDiscoveredCount <= 500
+      && data.discoveredRuleIds is list && data.discoveredRuleIds.size() <= 50 && (data.discoveredRuleIds.size() == 0 || (data.discoveredRuleIds[0] is string && data.discoveredRuleIds[0].size() <= 16))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMatch(data, matchId) {
+      return data.keys().hasAll([
+        'matchId', 'hostUid', 'whiteUid', 'blackUid', 'whiteName', 'blackName',
+        'status', 'winner', 'winReason', 'turn', 'moveNumber', 'seed', 'isPublic',
+        'board', 'castlingRights', 'enPassantTarget', 'ruleIds', 'discoveredRules',
+        'ruleState', 'lastEvent', 'lastFrom', 'lastTo', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'matchId', 'hostUid', 'whiteUid', 'blackUid', 'whiteName', 'blackName',
+        'status', 'winner', 'winReason', 'turn', 'moveNumber', 'seed', 'isPublic',
+        'board', 'castlingRights', 'enPassantTarget', 'ruleIds', 'discoveredRules',
+        'ruleState', 'lastEvent', 'lastFrom', 'lastTo', 'createdAt', 'updatedAt'
+      ])
+      && data.matchId is string && data.matchId == matchId && isValidId(data.matchId)
+      && data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128
+      && data.whiteUid is string && data.whiteUid.size() <= 128
+      && data.blackUid is string && data.blackUid.size() <= 128
+      && data.whiteName is string && data.whiteName.size() <= 60
+      && data.blackName is string && data.blackName.size() <= 60
+      && data.status is string && data.status in ['waiting', 'active', 'finished']
+      && data.winner is string && data.winner in ['w', 'b', 'draw', 'none']
+      && data.winReason is string && data.winReason.size() <= 120
+      && data.turn is string && data.turn in ['w', 'b']
+      && data.moveNumber is int && data.moveNumber >= 1 && data.moveNumber <= 2000
+      && data.seed is int && data.seed >= 0 && data.seed <= 2147483647
+      && data.isPublic is bool
+      && data.board is list && data.board.size() == 64 && data.board[0] is string && data.board[0].size() <= 32
+      && data.castlingRights is string && data.castlingRights.size() <= 16
+      && data.enPassantTarget is int && data.enPassantTarget >= -1 && data.enPassantTarget <= 63
+      && data.ruleIds is list && data.ruleIds.size() == 5 && data.ruleIds[0] is string && data.ruleIds[0].size() <= 16
+      && data.discoveredRules is list && data.discoveredRules.size() <= 5 && (data.discoveredRules.size() == 0 || (data.discoveredRules[0] is string && data.discoveredRules[0].size() <= 16))
+      && data.ruleState is map && data.ruleState.keys().size() <= 24
+      && data.lastEvent is string && data.lastEvent.size() <= 240
+      && data.lastFrom is int && data.lastFrom >= -1 && data.lastFrom <= 63
+      && data.lastTo is int && data.lastTo >= -1 && data.lastTo <= 63
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMove(data, matchId, moveId) {
+      return data.keys().hasAll([
+        'moveId', 'matchId', 'moveNumber', 'playerUid', 'color',
+        'notation', 'from', 'to', 'triggeredRuleIds', 'eventSummary', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'moveId', 'matchId', 'moveNumber', 'playerUid', 'color',
+        'notation', 'from', 'to', 'triggeredRuleIds', 'eventSummary', 'createdAt'
+      ])
+      && data.moveId is string && data.moveId == moveId && isValidId(data.moveId)
+      && data.matchId is string && data.matchId == matchId && isValidId(data.matchId)
+      && data.moveNumber is int && data.moveNumber >= 1 && data.moveNumber <= 2000
+      && data.playerUid is string && data.playerUid == request.auth.uid
+      && data.color is string && data.color in ['w', 'b']
+      && data.notation is string && data.notation.size() >= 1 && data.notation.size() <= 48
+      && data.from is int && data.from >= 0 && data.from <= 63
+      && data.to is int && data.to >= 0 && data.to <= 63
+      && data.triggeredRuleIds is list && data.triggeredRuleIds.size() <= 5 && (data.triggeredRuleIds.size() == 0 || (data.triggeredRuleIds[0] is string && data.triggeredRuleIds[0].size() <= 16))
+      && data.eventSummary is string && data.eventSummary.size() <= 240
+      && data.createdAt is timestamp;
+    }
+
+    // --- Match Action Predicates ---
+    function isParticipant() {
+      return existing().whiteUid == request.auth.uid || existing().blackUid == request.auth.uid;
+    }
+
+    function isCurrentTurnPlayer() {
+      return (existing().turn == 'w' && existing().whiteUid == request.auth.uid)
+        || (existing().turn == 'b' && existing().blackUid == request.auth.uid);
+    }
+
+    function isJoinAction() {
+      return existing().status == 'waiting'
+        && incoming().status == 'active'
+        && (
+          (existing().blackUid == '' && incoming().blackUid == request.auth.uid && incoming().whiteUid == existing().whiteUid && incoming().whiteName == existing().whiteName && existing().whiteUid != request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['blackUid', 'blackName', 'status', 'lastEvent', 'updatedAt']))
+          || (existing().whiteUid == '' && incoming().whiteUid == request.auth.uid && incoming().blackUid == existing().blackUid && incoming().blackName == existing().blackName && existing().blackUid != request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['whiteUid', 'whiteName', 'status', 'lastEvent', 'updatedAt']))
+        );
+    }
+
+    function isMoveAction() {
+      return existing().status == 'active'
+        && isCurrentTurnPlayer()
+        && incoming().moveNumber == existing().moveNumber + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'board', 'turn', 'moveNumber', 'castlingRights', 'enPassantTarget',
+          'discoveredRules', 'ruleState', 'lastEvent', 'lastFrom', 'lastTo',
+          'status', 'winner', 'winReason', 'updatedAt'
+        ]);
+    }
+
+    function isResignAction() {
+      return existing().status == 'active'
+        && isParticipant()
+        && incoming().status == 'finished'
+        && (incoming().winner == 'w' || incoming().winner == 'b' || incoming().winner == 'draw')
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'winner', 'winReason', 'lastEvent', 'updatedAt'
+        ]);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'gamesPlayed', 'gamesWon', 'rulesDiscoveredCount', 'discoveredRuleIds', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get: if isValidId(matchId) && isSignedIn() && (
+        resource == null
+        || existing().status == 'waiting'
+        || existing().whiteUid == request.auth.uid
+        || existing().blackUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        (existing().status == 'waiting' && existing().isPublic == true)
+        || existing().whiteUid == request.auth.uid
+        || existing().blackUid == request.auth.uid
+      );
+      allow create: if isValidId(matchId)
+        && isSignedIn()
+        && isValidMatch(incoming(), matchId)
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().winner == 'none'
+        && incoming().moveNumber == 1
+        && incoming().turn == 'w'
+        && incoming().discoveredRules.size() == 0
+        && (
+          (incoming().whiteUid == request.auth.uid && incoming().blackUid == '')
+          || (incoming().blackUid == request.auth.uid && incoming().whiteUid == '')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(matchId)
+        && isSignedIn()
+        && existing().status != 'finished'
+        && isValidMatch(incoming(), matchId)
+        && incoming().matchId == existing().matchId
+        && incoming().hostUid == existing().hostUid
+        && incoming().seed == existing().seed
+        && incoming().ruleIds == existing().ruleIds
+        && incoming().isPublic == existing().isPublic
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isJoinAction() || isMoveAction() || isResignAction());
+      allow delete: if isValidId(matchId)
+        && isSignedIn()
+        && existing().hostUid == request.auth.uid
+        && existing().status == 'waiting';
+
+      match /moves/{moveId} {
+        allow get: if isValidId(matchId) && isValidId(moveId) && isSignedIn() && (
+          get(/databases/$(database)/documents/matches/$(matchId)).data.whiteUid == request.auth.uid
+          || get(/databases/$(database)/documents/matches/$(matchId)).data.blackUid == request.auth.uid
+        );
+        allow list: if isValidId(matchId) && isSignedIn() && (
+          get(/databases/$(database)/documents/matches/$(matchId)).data.whiteUid == request.auth.uid
+          || get(/databases/$(database)/documents/matches/$(matchId)).data.blackUid == request.auth.uid
+        );
+        allow create: if isValidId(matchId)
+          && isValidId(moveId)
+          && isSignedIn()
+          && isValidMove(incoming(), matchId, moveId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/matches/$(matchId)).data.status == 'active'
+          && (
+            (get(/databases/$(database)/documents/matches/$(matchId)).data.turn == 'w'
+              && get(/databases/$(database)/documents/matches/$(matchId)).data.whiteUid == request.auth.uid
+              && incoming().color == 'w')
+            || (get(/databases/$(database)/documents/matches/$(matchId)).data.turn == 'b'
+              && get(/databases/$(database)/documents/matches/$(matchId)).data.blackUid == request.auth.uid
+              && incoming().color == 'b')
+          )
+          && getAfter(/databases/$(database)/documents/matches/$(matchId)).data.updatedAt == request.time
+          && getAfter(/databases/$(database)/documents/matches/$(matchId)).data.moveNumber == get(/databases/$(database)/documents/matches/$(matchId)).data.moveNumber + 1;
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}
